@@ -133,11 +133,35 @@ hr { border-color: #30363D !important; }
 # ─────────────────────────────────────────────
 # SIDEBAR
 # ─────────────────────────────────────────────
+import io
+
+class StoredUpload:
+    """Holds the raw bytes of an uploaded file. Never consumed or closed."""
+    def __init__(self, name, data):
+        self.name = name
+        self.data = data
+    def seek(self, *_):   # so existing uploaded_file.seek(0) calls keep working
+        pass
+
+
+def _store_uploaded_files():
+    files = st.session_state.get("sidebar_uploader") or []
+    st.session_state.uploaded_files = [
+        StoredUpload(f.name, f.getvalue()) for f in files   # getvalue() ignores the read pointer
+    ]
+
+
 def sidebar_data():
-    uploaded_files = st.sidebar.file_uploader(
-        "Upload data", accept_multiple_files=True, label_visibility="visible"
+    if "uploaded_files" not in st.session_state:
+        st.session_state.uploaded_files = []
+
+    st.sidebar.file_uploader(
+        "Upload data",
+        accept_multiple_files=True,
+        label_visibility="visible",
+        key="sidebar_uploader",
+        on_change=_store_uploaded_files,
     )
-    st.session_state.uploaded_files = uploaded_files
 
 
 
@@ -657,28 +681,28 @@ def About_us():
     theme = st_theme()
     is_light = theme and theme.get("base") == "light"
 
-    logo_filename = (
-        "images/black_company_logo.png"
-        if is_light
-        else "images/white_company_logo.png"
-    )
+    # logo_filename = (
+    #     "images/black_company_logo.png"
+    #     if is_light
+    #     else "images/white_company_logo.png"
+    # )
 
-    # Dynamically resolve path whether frozen or in dev mode
-    logo_path = get_asset_path(logo_filename)
+    # # Dynamically resolve path whether frozen or in dev mode
+    # logo_path = get_asset_path(logo_filename)
 
-    with open(logo_path, "rb") as img_file:
-        logo_base64 = base64.b64encode(img_file.read()).decode()
+    # with open(logo_path, "rb") as img_file:
+    #     logo_base64 = base64.b64encode(img_file.read()).decode()
 
-    st.markdown(
-        f"""
-        <div style="text-align: center;">
-            <img src="data:image/png;base64,{logo_base64}" width="300">
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
+    # st.markdown(
+    #     f"""
+    #     <div style="text-align: center;">
+    #         <img src="data:image/png;base64,{logo_base64}" width="300">
+    #     </div>
+    #     """,
+    #     unsafe_allow_html=True,
+    # )
 
-    st.markdown("---")
+    # st.markdown("---")
 
     # ---------------- Background ----------------
     st.markdown(
@@ -744,7 +768,6 @@ def About_us():
             <li><strong>Kevin Badgett</strong> — Dean, College of Education, Sul Ross State University</li>
             <li><strong>Michelle Lowry</strong> — Senior Software Developer/Analyst, UTeach, The University of Texas at Austin</li>
             <li><strong>Michael Marder</strong> — Executive Director, UTeach Natural Sciences, The University of Texas at Austin</li>
-            <li><strong>Jeremy Martin</strong> — Senior Research & Policy Analyst, The University of Texas System</li>
             <li><strong>Emma Savage-Davis</strong> — Dean, College of Education and Human Development, TAMU-San Antonio</li>
             <li><strong>Robin Kapavik</strong> — Associate Dean, College of Education and Human Development, TAMU-San Antonio</li>
         </ul>
@@ -759,12 +782,11 @@ def About_us():
         """
         <h4>✉️ Contact</h4>
         <p style="line-height: 1.7; font-size: 17px; color: var(--text-color);">
-            For questions or comments, please contact Jeremy Martin at
-            <a href="mailto:jemartin@utsystem.edu">jemartin@utsystem.edu</a>.
+            For questions or comments, please use the Feedback Page</a>.
         </p>
         <p style="line-height: 1.7; font-size: 17px; color: var(--text-color);">
             For source code and pull requests, please visit Taksh Beladiya's GitHub page at
-            <a href="https://github.com/takshb21/asep_dashboard" target="_blank">github.com/takshb21/asep_dashboard</a>.
+            <a href="https://github.com/taksh412/ASEP-Dashboard" target="_blank">github.com/taksh412/ASEP-Dashboard</a>.
         </p>
         """,
         unsafe_allow_html=True
@@ -772,87 +794,195 @@ def About_us():
 
     st.markdown("---")
 
-        # ---------------- Next Steps ----------------
+    #     # ---------------- Next Steps ----------------
+    # st.markdown("<h4>f➡️ Next Steps</h4>", unsafe_allow_html=True)
+
+    # nav_flow_css = """
+    # <style>
+    # .nav-flow {
+    #     display: flex;
+    #     flex-wrap: wrap;
+    #     align-items: center;
+    #     justify-content: center;
+    #     gap: 8px;
+    #     margin: 20px 0;
+    # }
+    # .nav-step {
+    #     background-color: var(--secondary-background-color);
+    #     border: 1px solid rgba(128, 128, 128, 0.3);
+    #     border-radius: 10px;
+    #     padding: 16px 18px;
+    #     width: 300px;
+    #     min-height: 130px;
+    #     text-align: center;
+    # }
+    # .nav-step .step-icon {
+    #     font-size: 30px;
+    #     margin-bottom: 6px;
+    # }
+    # .nav-step .step-title {
+    #     color: #58A6FF;
+    #     font-weight: 700;
+    #     font-size: 20px;
+    #     margin-bottom: 6px;
+    # }
+    # .nav-step .step-desc {
+    #     color: var(--text-color);
+    #     font-size: 17px;
+    #     line-height: 1.4;
+    # }
+    # .nav-arrow {
+    #     font-size: 28px;
+    #     color: #F0B429;
+    #     font-weight: bold;
+    # }
+    # </style>
+    # """
+
+    # nav_flow_html = """
+    # <div class="nav-flow">
+    #     <div class="nav-step">
+    #         <div class="step-icon">📁</div>
+    #         <div class="step-title">1. Data Management</div>
+    #         <div class="step-desc">On your left, click "Data Management." Upload your Excel/CSV files there, and rename any files if prompted.</div>
+    #     </div>
+    #     <div class="nav-arrow">➡️</div>
+    #     <div class="nav-step">
+    #         <div class="step-icon">✅</div>
+    #         <div class="step-title">2. Confirm Files</div>
+    #         <div class="step-desc">Check the ➡️ arrow list to confirm your files were renamed correctly.</div>
+    #     </div>
+    #     <div class="nav-arrow">➡️</div>
+    #     <div class="nav-step">
+    #         <div class="step-icon">📊</div>
+    #         <div class="step-title">3. Dashboard</div>
+    #         <div class="step-desc">Open each Chapter tab — it auto-fills once the right files are uploaded.</div>
+    #     </div>
+    #     <div class="nav-arrow">➡️</div>
+    #     <div class="nav-step">
+    #         <div class="step-icon">🏆</div>
+    #         <div class="step-title">4. Chapter 8 Score</div>
+    #         <div class="step-desc">View the final combined ASEP Index Score.</div>
+    #     </div>
+    #     <div class="nav-arrow">➡️</div>
+    #     <div class="nav-step">
+    #         <div class="step-icon">💬</div>
+    #         <div class="step-title">5. Feedback</div>
+    #         <div class="step-desc">Report issues or request changes anytime.</div>
+    #     </div>
+    # </div>
+    # """
+
+    # st.markdown(nav_flow_css, unsafe_allow_html=True)
+    # st.markdown(nav_flow_html, unsafe_allow_html=True)
+
+    # ---------------- Next Steps ----------------
+    # ---------------- Next Steps ----------------
+
     st.markdown("<h4>➡️ Next Steps</h4>", unsafe_allow_html=True)
 
-    nav_flow_css = """
-    <style>
-    .nav-flow {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
-        margin: 20px 0;
-    }
-    .nav-step {
-        background-color: var(--secondary-background-color);
-        border: 1px solid rgba(128, 128, 128, 0.3);
-        border-radius: 10px;
-        padding: 16px 18px;
-        width: 300px;
-        min-height: 130px;
-        text-align: center;
-    }
-    .nav-step .step-icon {
-        font-size: 30px;
-        margin-bottom: 6px;
-    }
-    .nav-step .step-title {
-        color: #58A6FF;
-        font-weight: 700;
-        font-size: 20px;
-        margin-bottom: 6px;
-    }
-    .nav-step .step-desc {
-        color: var(--text-color);
-        font-size: 17px;
-        line-height: 1.4;
-    }
-    .nav-arrow {
-        font-size: 28px;
-        color: #F0B429;
-        font-weight: bold;
-    }
-    </style>
-    """
+    st.markdown("""
+    Follow the steps below to get started with the ASEP Dashboard.
+    You can also navigate using the menu on the left.
+    """)
 
-    nav_flow_html = """
-    <div class="nav-flow">
-        <div class="nav-step">
-            <div class="step-icon">📁</div>
-            <div class="step-title">1. Data Management</div>
-            <div class="step-desc">On your left, click "Data Management." Upload your Excel/CSV files there, and rename any files if prompted.</div>
-        </div>
-        <div class="nav-arrow">➡️</div>
-        <div class="nav-step">
-            <div class="step-icon">✅</div>
-            <div class="step-title">2. Confirm Files</div>
-            <div class="step-desc">Check the ➡️ arrow list to confirm your files were renamed correctly.</div>
-        </div>
-        <div class="nav-arrow">➡️</div>
-        <div class="nav-step">
-            <div class="step-icon">📊</div>
-            <div class="step-title">3. Dashboard</div>
-            <div class="step-desc">Open each Chapter tab — it auto-fills once the right files are uploaded.</div>
-        </div>
-        <div class="nav-arrow">➡️</div>
-        <div class="nav-step">
-            <div class="step-icon">🏆</div>
-            <div class="step-title">4. Chapter 8 Score</div>
-            <div class="step-desc">View the final combined ASEP Index Score.</div>
-        </div>
-        <div class="nav-arrow">➡️</div>
-        <div class="nav-step">
-            <div class="step-icon">💬</div>
-            <div class="step-title">5. Feedback</div>
-            <div class="step-desc">Report issues or request changes anytime.</div>
-        </div>
+    col1, arrow1, col2, arrow2, col3 = st.columns([6, 1, 6, 1, 6])
+
+    arrow_html = """
+    <div style="display:flex; align-items:center; justify-content:center;
+                height:100%; min-height:170px; font-size:32px;">
+        ➡️
     </div>
     """
 
-    st.markdown(nav_flow_css, unsafe_allow_html=True)
-    st.markdown(nav_flow_html, unsafe_allow_html=True)
+    for arrow_col in (arrow1, arrow2):
+        with arrow_col:
+            st.markdown(arrow_html, unsafe_allow_html=True)
+
+    # ---------------- Step 1 ----------------
+    with col1:
+        with st.container(border=True):
+            st.markdown("### 📁 Data Management")
+            st.write("Upload and manage your required datasets.")
+
+            if st.button(
+                "1. Data Management",
+                use_container_width=True,
+                key="nav_data_management"
+            ):
+                st.switch_page(st.session_state.data_management_page)
+
+    # ---------------- Step 2 ----------------
+    with col2:
+        with st.container(border=True):
+            st.markdown("### 📊 Dashboard")
+            st.write("Explore ASEP metrics, chapter results, and the final ASEP Index Score.")
+
+            if st.button(
+                "2. Dashboard",
+                use_container_width=True,
+                key="nav_dashboard"
+            ):
+                uploaded_files = st.session_state.get("uploaded_files", [])
+
+                required_datasets = {
+                    "principal_perceptions",
+                    "educator_details_with_emp_start_date",
+                    "academic_year_average_student_growth_by_candidate",
+                    "teacher_perceptions",
+                    "exam_roaster_data",
+                    "observation_df",
+                    "main_finisher_data",
+                    "exit_survey_dataset"
+                }
+
+                available_datasets = set()
+
+                try:
+                    for uploaded_file in uploaded_files:
+                        uploaded_file.seek(0)
+                        new_name, df = process_and_rename_file(uploaded_file)
+                        uploaded_file.seek(0)
+
+                        if df is not None and not df.empty:
+                            available_datasets.add(new_name)
+
+                    if required_datasets.issubset(available_datasets):
+                        st.session_state.selected_chapter = "Chapter 8"
+                        st.switch_page(st.session_state.dashboard_page)
+                    else:
+                        st.session_state.chapter_8_warning = True
+
+                except Exception as e:
+                    st.error(f"Unable to validate uploaded files: {e}")
+
+    # ---------------- Step 3 ----------------
+    with col3:
+        with st.container(border=True):
+            st.markdown("### 💬 Feedback")
+            st.write("Report issues or suggest improvements.")
+
+            if st.button(
+                "3. Feedback",
+                use_container_width=True,
+                key="nav_feedback"
+            ):
+                st.switch_page(st.session_state.feedback_page)
+
+    # ---------------- Dashboard Warning ----------------
+    if st.session_state.get("chapter_8_warning", False):
+
+        st.warning(
+            "⚠️ Please upload all required datasets before "
+            "opening the Dashboard. Go to Data Management first."
+        )
+
+        if st.button(
+            "📁 Go to Data Management",
+            key="chapter_8_upload_redirect"
+        ):
+            st.session_state.chapter_8_warning = False
+            st.switch_page(st.session_state.data_management_page)
 
 # ─────────────────────────────────────────────
 # MAIN
@@ -864,14 +994,31 @@ def main():
         initial_sidebar_state="expanded",
     )
 
-    
     sidebar_data()
 
-    pages = [st.Page(About_us, title="About Us", default=True),
-        st.Page(Data_Management, title="Data Management"),
-        st.Page(Dashboard, title="Dashboard"),  
-        st.Page(Feedback, title="Feedback"),
+    # Create navigation page objects
+    st.session_state.data_management_page = st.Page(
+        Data_Management,
+        title="Data Management"
+    )
+
+    st.session_state.dashboard_page = st.Page(
+        Dashboard,
+        title="Dashboard"
+    )
+
+    st.session_state.feedback_page = st.Page(
+        Feedback,
+        title="Feedback"
+    )
+
+    pages = [
+        st.Page(About_us, title="About Us", default=True),
+        st.session_state.data_management_page,
+        st.session_state.dashboard_page,
+        st.session_state.feedback_page,
     ]
+
     pg = st.navigation(pages)
     pg.run()
 

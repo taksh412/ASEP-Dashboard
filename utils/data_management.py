@@ -110,6 +110,14 @@ def extract_exit_survey_year(filename: str) -> str:
 
     return None
 
+def _fresh_buffer(uploaded_file):
+    """Return a brand-new BytesIO (pointer at 0, with .name) for every call."""
+    data = getattr(uploaded_file, "data", None)
+    if data is None:                      # a normal Streamlit UploadedFile
+        data = uploaded_file.getvalue()
+    buf = io.BytesIO(data)
+    buf.name = uploaded_file.name
+    return buf
 
 def process_and_rename_file(uploaded_file):
     """Processes a SINGLE uploaded file, assigns proper column schemas and metadata."""
@@ -129,7 +137,8 @@ def process_and_rename_file(uploaded_file):
         "Assignment End Date",
         "Observation Setting",
     ]
-
+    uploaded_file = _fresh_buffer(uploaded_file)
+    
     uploaded_file.seek(0)
 
     # 0. Finisher files check
