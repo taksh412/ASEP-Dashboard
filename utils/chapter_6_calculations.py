@@ -30,6 +30,8 @@ def process_chapter_6_records(df):
     
     return df
 
+def clean_tea_id(s):
+    return pd.to_numeric(s, errors="coerce").astype("Int64")
 
 def indicator_4a_calculate(df):
     # Create a copy so you don't accidentally modify the original df in unexpected ways
@@ -235,12 +237,15 @@ def field_supervision(observation_data, main_finisher_data, exit_survey_data):
     st.write(' ')
 
     df = process_chapter_6_records(observation_data)
-    
-    df = main_finisher_data.rename(columns={'TEA ID': 'Candidate TEA ID'}).merge(
-        df, 
-        on='Candidate TEA ID', 
-        how='inner'
-    )
+
+    finishers = main_finisher_data.rename(columns={'TEA ID': 'Candidate TEA ID'}).copy()
+    finishers['Candidate TEA ID'] = clean_tea_id(finishers['Candidate TEA ID'])
+    df['Candidate TEA ID'] = clean_tea_id(df['Candidate TEA ID'])
+
+    finishers = finishers.dropna(subset=['Candidate TEA ID'])
+    df = df.dropna(subset=['Candidate TEA ID'])
+
+    df = finishers.merge(df, on='Candidate TEA ID', how='inner')
     
     available_year_options = df['filter_year'].unique().tolist()
 
