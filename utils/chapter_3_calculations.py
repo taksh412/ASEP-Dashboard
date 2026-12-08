@@ -146,7 +146,7 @@ def calculate_asep_indicator_1a(first_two_attempt_data_1a_data, year_filter, pas
     first_score, second_score, third_score = calculate_asep_indicator_1a_calculation(first_year_df), calculate_asep_indicator_1a_calculation(second_year_df), calculate_asep_indicator_1a_calculation(third_year_df)
 
     if (len(first_year_df) == 0 and len(second_year_df) == 0 and len(third_year_df) == 0) or (len(first_year_df) + len(second_year_df) + len(third_year_df) < 10):
-        return len(first_year_df)
+        return '<blank>'
     elif first_score['Indicator 1a Pass Rate (%)'] >= pass_standard:
         return 1
     elif second_score['Indicator 1a Pass Rate (%)'] >= pass_standard or third_score['Indicator 1a Pass Rate (%)'] >= pass_standard:
@@ -168,7 +168,7 @@ def calculate_asep_indicator_1b(first_two_attempt_data_1b_data, year_filter, pas
     first_score, second_score, third_score = calculate_asep_indicator_1b_calculation(first_year_df), calculate_asep_indicator_1b_calculation(second_year_df), calculate_asep_indicator_1b_calculation(third_year_df)
 
     if (len(first_year_df) == 0 and len(second_year_df) == 0 and len(third_year_df) == 0) or (len(first_year_df) + len(second_year_df) + len(third_year_df) < 10):
-        return len(first_year_df)
+        return '<blank>'
     elif first_score['Indicator 1b Pass Rate (%)'] >= pass_standard:
         return 1
     elif second_score['Indicator 1b Pass Rate (%)'] >= pass_standard or third_score['Indicator 1b Pass Rate (%)'] >= pass_standard:
